@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skull King — card deck</title>
+<link rel="stylesheet" href="skull-king-cards.css">
+<style>
+  body{margin:0;padding:40px 16px;background:#0f1216;color:#cbd2d9;font-family:system-ui,sans-serif}
+  h1{text-align:center;font-weight:500;letter-spacing:1px}
+  h2{max-width:1100px;margin:36px auto 14px;font-weight:500;color:#9aa3ad;border-bottom:1px solid #2a2f36;padding-bottom:8px}
+  .sk-deck{max-width:1100px;margin:0 auto}
+  p.note{text-align:center;color:#7e878f;font-size:13px}
+</style>
+</head>
+<body>
+  <h1>Skull King — full deck</h1>
+  <p class="note">hover to tilt · click any card to flip</p>
+
+  <h2>Special cards</h2>
+  <div class="sk-deck" id="specials"></div>
+
+  <h2>Number cards — sample of each suit</h2>
+  <div class="sk-deck" id="numbers"></div>
+
+  <script src="skull-king-cards.js"></script>
+  <script>
+    // Specials
+    SkullKing.renderDeck('#specials', [
+      {type:'skullking'},
+      {type:'pirate', name:'bendt'},
+      {type:'pirate', name:'rosie'},
+      {type:'pirate', name:'harry'},
+      {type:'pirate', name:'juanita'},
+      {type:'pirate', name:'rascal'},
+      {type:'mermaid', name:'alyra'},
+      {type:'mermaid', name:'sirena'},
+      {type:'tigress'},
+      {type:'escape'},
+      {type:'kraken'},
+      {type:'whitewhale'}
+    ]);
+
+    // One number card from each suit (swap rank as you like, 1..14)
+    SkullKing.renderDeck('#numbers', [
+      {type:'number', suit:'parrot',     rank:7},
+      {type:'number', suit:'treasure',   rank:9},
+      {type:'number', suit:'map',        rank:12},
+      {type:'number', suit:'jollyroger', rank:14}
+    ]);
+
+    // To render the entire 66-card deck instead, use:
+    // SkullKing.renderDeck('#numbers', SkullKing.standardDeck());
+
+    SkullKing.init();
+  </script>
+</body>
+</html>
