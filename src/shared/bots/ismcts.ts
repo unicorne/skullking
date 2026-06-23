@@ -144,54 +144,52 @@ export function ismctsPlay(view: BotView, opts: IsmctsOptions): PlayDecision {
 }
 
 /**
- * Monte Carlo bidding: sample determinizations, simulate the round with
- * heuristic play for everyone, record (tricksTaken, bonus) for my seat, then
- * pick the bid with the best expected score over the empirical distribution.
+ * Monte Carlo bidding: for each candidate bid b, simulate samplesPerBid rounds
+ * where I actually play toward b. This ensures play behavior is aligned with
+ * the bid being evaluated rather than a shared baseline.
  */
 export function ismctsBid(view: BotView, samples: number, seed?: number): number {
   const rng = mulberry32(seed ?? Math.floor(Math.random() * 2 ** 31));
   const k = deriveKnowledge(view);
-  const baseline = heuristicBid(view.myHand, view.round, view.playerCount, rng);
+  const numBids = view.round + 1;
+  const samplesPerBid = Math.max(1, Math.ceil(samples / numBids));
 
-  const outcomes: Array<{ tricks: number; bonus: number }> = [];
-  for (let s = 0; s < samples; s++) {
-    const hands = determinize(view, k, rng);
-    // Opponents bid heuristically from their sampled hands; I play toward my baseline.
-    const bids: number[] = [];
-    for (let i = 0; i < view.playerCount; i++) {
-      bids.push(i === view.myIdx ? baseline : heuristicBid(hands[i], view.round, view.playerCount, rng, 0.5));
-    }
-    const sim: SimState = {
-      hands,
-      bids,
-      tricksWon: new Array(view.playerCount).fill(0),
-      bonus: new Array(view.playerCount).fill(0),
-      trick: [],
-      turnIdx: view.leaderIdx,
-      playerCount: view.playerCount,
-      round: view.round,
-    };
-    rolloutToEnd(sim, rng);
-    outcomes.push({ tricks: sim.tricksWon[view.myIdx], bonus: sim.bonus[view.myIdx] });
-  }
-
-  let bestBid = baseline;
+  let bestBid = 0;
   let bestEv = -Infinity;
+
   for (let b = 0; b <= view.round; b++) {
     let ev = 0;
-    for (const o of outcomes) {
-      // Score as if I had bid b and the round unfolded like this sample.
-      const base =
+    for (let s = 0; s < samplesPerBid; s++) {
+      const hands = determinize(view, k, rng);
+      const bids: number[] = [];
+      for (let i = 0; i < view.playerCount; i++) {
+        // I play toward bid b; opponents bid heuristically from their sampled hands.
+        bids.push(i === view.myIdx ? b : heuristicBid(hands[i], view.round, view.playerCount, rng, 0.5));
+      }
+      const sim: SimState = {
+        hands,
+        bids,
+        tricksWon: new Array(view.playerCount).fill(0),
+        bonus: new Array(view.playerCount).fill(0),
+        trick: [],
+        turnIdx: view.leaderIdx,
+        playerCount: view.playerCount,
+        round: view.round,
+      };
+      rolloutToEnd(sim, rng);
+      const tricks = sim.tricksWon[view.myIdx];
+      const bonus = sim.bonus[view.myIdx];
+      const score =
         b === 0
-          ? o.tricks === 0
+          ? tricks === 0
             ? 10 * view.round
             : -10 * view.round
-          : o.tricks === b
-            ? 20 * b + o.bonus
-            : -10 * Math.abs(o.tricks - b);
-      ev += base;
+          : tricks === b
+            ? 20 * b + bonus
+            : -10 * Math.abs(tricks - b);
+      ev += score;
     }
-    ev /= outcomes.length;
+    ev /= samplesPerBid;
     if (ev > bestEv) {
       bestEv = ev;
       bestBid = b;
