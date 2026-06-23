@@ -77,10 +77,15 @@ export const useSk = create<SkState>((set, get) => {
   });
 
   socket.on('gameUpdate', (game) => {
-    // A new bidding phase means the round summary is stale — drop it. If we
-    // (re)joined mid round-end, restore the summary from the view.
+    // A new bidding phase means the round summary is stale — drop it. Also
+    // clear any lingering resolvedTrick (can survive if next-round/play-again
+    // is clicked before the 2800ms display timer fires). If we (re)joined
+    // mid round-end, restore the summary from the view.
     const patch: Partial<SkState> = { game, screen: 'game' };
-    if (game.phase === 'bidding') patch.roundSummary = null;
+    if (game.phase === 'bidding') {
+      patch.roundSummary = null;
+      patch.resolvedTrick = null;
+    }
     else if (game.phase === 'roundEnd' && !get().roundSummary && game.lastRoundSummary)
       patch.roundSummary = game.lastRoundSummary;
     const prev = get().game;

@@ -35,8 +35,17 @@ export default function Hand({ hand: rawHand, legalIds, canPlay, onPlay }: Props
   const n = hand.length;
   const legal = new Set(legalIds);
 
+  // Scale the fan down when cards would overflow the viewport width.
+  const cardW = Math.max(92, Math.min(128, window.innerWidth * 0.26));
+  const xSpread = Math.min(54, 320 / Math.max(1, n));
+  const totalFanW = n > 1 ? (n - 1) * xSpread + cardW : cardW;
+  const fanScale = Math.min(1, (window.innerWidth * 0.95) / totalFanW);
+
   return (
-    <div className="hand-fan">
+    <div
+      className="hand-fan"
+      style={fanScale < 1 ? { transform: `scale(${fanScale})`, transformOrigin: '50% 100%' } : undefined}
+    >
       {hand.map((c, i) => {
         const mid = (n - 1) / 2;
         const off = i - mid;
